@@ -33,7 +33,7 @@ use tower::ServiceExt;
 
 const MODEL: &str = "embeddinggemma-2:270m-q8_0-text";
 const DIGEST: &str = "c21dd30c1e38444d3b4faa091407b6fa97221447b4965d74931d43d7f09bbbfd";
-const PROFILE_VERSION: &str = "a9c1426292875d7545cced999fdf35f4";
+const PROFILE_VERSION: &str = "8f924b3414041ddfed4b72a0e6307388";
 const FIXTURE_LIMIT: usize = 6;
 const TOTAL_TIMEOUT: Duration = Duration::from_secs(420);
 const FIXTURES: [(&str, &str, &str, &str, &str); FIXTURE_LIMIT] = [
