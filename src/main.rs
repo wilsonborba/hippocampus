@@ -17,11 +17,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         [mode] if mode == "--production" => true,
         _ => return Err("Use hippocampus-api [--production]".into()),
     };
-    let config = if production {
+    let mut config = if production {
         Config::production()
     } else {
         Config::default()
     };
+    config.embedding = hippocampus::core::config::EmbeddingConfig::from_environment()
+        .map_err(|message| std::io::Error::new(std::io::ErrorKind::InvalidInput, message))?;
     let pool = test_database::connect_target(production).await?;
     let documents = Documents::from_config(&config).await;
     if production && !documents.persistent() {
@@ -33,7 +35,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .transpose()?
         .unwrap_or_default();
     let state = AppState {
-        embedding: hippocampus::dal::remote::embeddings::configured(&Default::default()),
+        embedding: hippocampus::dal::remote::embeddings::configured(&config.embedding),
         filestore: std::sync::Arc::new(
             hippocampus::dal::remote::files::FsmClient::from_environment(),
         ),

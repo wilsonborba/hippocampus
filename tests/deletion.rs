@@ -114,11 +114,14 @@ async fn shared_file_last_link_failure_retry_and_scope() {
         .link_resource(&ids[1], &file, "references", None)
         .await
         .unwrap();
+    let mut embedding = vec![0.0; 768];
+    embedding[0] = 1.0;
     store
         .save(
             &ids[0],
             "fixture",
-            &[1.0, 0.0],
+            "fixture-profile-v1",
+            &embedding,
             "fixture",
             chrono::Utc::now(),
         )
