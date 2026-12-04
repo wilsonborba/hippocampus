@@ -1,7 +1,10 @@
 use crate::{
     dal::local::store::Store,
     domain::{
-        models::{error::Error, scope::UserFilter, search::SearchRequest},
+        models::{
+            embedding::EMBEDDING_VECTOR_DIMENSIONS, error::Error, scope::UserFilter,
+            search::SearchRequest,
+        },
         services::memories::{normalize, tag_name},
     },
 };
@@ -64,13 +67,23 @@ impl Store {
         &self,
         r: &SearchRequest,
         model: &str,
+        model_version: &str,
         vector: &[f64],
     ) -> Result<Vec<String>, Error> {
+        if vector.len() != EMBEDDING_VECTOR_DIMENSIONS
+            || vector.iter().any(|value| !value.is_finite())
+            || model_version.is_empty()
+        {
+            return Err(Error::invalid(
+                "Search vector does not match the pinned model space",
+            ));
+        }
         let mut q = filtered(r, "WITH filtered AS (SELECT m.*");
         q.push(") SELECT m.id FROM filtered m JOIN LATERAL (SELECT embedding FROM memory_embedding WHERE memory_id=m.id AND model=");
         q.push_bind(model.to_owned())
-            .push(" AND model_version IS NULL AND dimensions=")
-            .push_bind(vector.len() as i32)
+            .push(" AND model_version=")
+            .push_bind(model_version.to_owned())
+            .push(" AND dimensions=768")
             .push(" ORDER BY created_at DESC LIMIT 1) e ON true ORDER BY e.embedding <=> ")
             .push_bind(serde_json::to_string(vector).expect("finite vector"))
             .push("::vector,m.id");
