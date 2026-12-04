@@ -1,6 +1,25 @@
 # Changelog
 
 
+## v2.2.1 - 2026-12-04
+
+
+### Bug Fixes
+
+- Preserve long memory input during indexing (#17)
+
+- Merge complete long input indexing (#17)
+
+
+### Chores
+
+- Merge v2.2.0 back to development
+
+- Merge v2.2.0 back to feature/main
+
+- Integrate semantic indexing for v2.2.1
+
+
 ## v2.2.0 - 2026-12-04
 
 
