@@ -4,7 +4,7 @@ use std::{
     time::Duration,
 };
 
-pub const EMBEDDING_GEMMA2_PROFILE: &str = "embeddinggemma2-retrieval-v1";
+pub const EMBEDDING_GEMMA2_PROFILE: &str = "embeddinggemma2-retrieval-v2";
 
 /// Private values stay in .env. These settings are safe to commit.
 #[derive(Debug, Clone)]
