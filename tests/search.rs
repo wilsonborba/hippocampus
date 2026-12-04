@@ -18,8 +18,15 @@ impl EmbeddingSource for Model {
     fn name(&self) -> &str {
         "search-fixture"
     }
+    fn model_version(&self) -> &str {
+        "search-fixture-profile-v1"
+    }
     fn embed<'a>(&'a self, _: &'a str) -> Pending<'a, Option<Vec<f64>>> {
-        Box::pin(async { Some(vec![1.0, 0.0]) })
+        Box::pin(async {
+            let mut vector = vec![0.0; 768];
+            vector[0] = 1.0;
+            Some(vector)
+        })
     }
 }
 fn req(w: &str, extra: Value) -> SearchRequest {
@@ -185,13 +192,19 @@ async fn filtered_search_word_vector_history_and_expansion() {
         .unwrap();
     assert_eq!(expanded.as_array().unwrap().len(), 2);
     assert_eq!(expanded[1]["match_reasons"], json!(["relationship"]));
-    for (i, v) in [
-        (0, vec![0.0, 1.0]),
-        (1, vec![1.0, 0.0]),
-        (2, vec![1.0, 0.0]),
-    ] {
+    for (i, first, second) in [(0, 0.0, 1.0), (1, 1.0, 0.0), (2, 1.0, 0.0)] {
+        let mut v = vec![0.0; 768];
+        v[0] = first;
+        v[1] = second;
         store
-            .save(&ids[i], "search-fixture", &v, "fixture", chrono::Utc::now())
+            .save(
+                &ids[i],
+                "search-fixture",
+                "search-fixture-profile-v1",
+                &v,
+                "fixture",
+                chrono::Utc::now(),
+            )
             .await
             .unwrap();
     }
