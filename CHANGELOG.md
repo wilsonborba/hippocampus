@@ -1,6 +1,25 @@
 # Changelog
 
 
+## v2.2.0 - 2026-12-04
+
+
+### Chores
+
+- Merge v2.1.2 back to development
+
+- Merge v2.1.2 back to feature/main
+
+- Integrate semantic indexing for v2.2.0
+
+
+### Features
+
+- Activate scoped semantic indexing (#17)
+
+- Merge scoped semantic indexing (#17)
+
+
 ## v2.1.2 - 2026-11-12
 
 
