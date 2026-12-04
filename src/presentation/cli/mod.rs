@@ -300,11 +300,13 @@ fn io_error(_: impl std::fmt::Display) -> Error {
 pub async fn execute(cli: Cli, state: AppState) -> Result<(), Error> {
     let json_output = cli.json || !io::stdout().is_terminal();
     let service = &state.service;
-    let config = if cli.production {
+    let mut config = if cli.production {
         Config::production()
     } else {
         Config::default()
     };
+    config.embedding =
+        crate::core::config::EmbeddingConfig::from_environment().map_err(Error::invalid)?;
     match cli.command {
         Command::Search(args) => {
             let request = serde_json::from_value(json!({"workspace_id": args.workspace, "text": args.query, "tags": args.tag.into_iter().collect::<Vec<_>>(), "memory_types": args.kind.into_iter().collect::<Vec<_>>(), "limit": args.limit})).expect("search request");
@@ -651,6 +653,7 @@ pub async fn execute(cli: Cli, state: AppState) -> Result<(), Error> {
                     crate::domain::tasks::embeddings::run(
                         &service.store,
                         crate::dal::remote::embeddings::configured(&config.embedding).as_ref(),
+                        &config.embedding.index_workspaces,
                         limit,
                         chrono::Utc::now()
                     )
@@ -757,6 +760,7 @@ pub async fn execute(cli: Cli, state: AppState) -> Result<(), Error> {
                                         &store,
                                         crate::dal::remote::embeddings::configured(&cfg.embedding)
                                             .as_ref(),
+                                        &cfg.embedding.index_workspaces,
                                         cfg.embedding.batch_limit,
                                         chrono::Utc::now(),
                                     )
