@@ -19,11 +19,13 @@ async fn main() {
         std::process::exit(1);
     }
     let result = async {
-        let config = if cli.production() {
+        let mut config = if cli.production() {
             hippocampus::core::config::Config::production()
         } else {
             Default::default()
         };
+        config.embedding = hippocampus::core::config::EmbeddingConfig::from_environment()
+            .map_err(|e| e.to_owned())?;
         let pool = test_database::connect_target(cli.production())
             .await
             .map_err(|_| "The database connection failed".to_owned())?;
@@ -32,7 +34,7 @@ async fn main() {
             return Err("The production document database is unavailable".to_owned());
         }
         let state = AppState {
-            embedding: hippocampus::dal::remote::embeddings::configured(&Default::default()),
+            embedding: hippocampus::dal::remote::embeddings::configured(&config.embedding),
             filestore: std::sync::Arc::new(
                 hippocampus::dal::remote::files::FsmClient::from_environment(),
             ),

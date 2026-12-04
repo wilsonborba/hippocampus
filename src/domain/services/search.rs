@@ -37,13 +37,15 @@ pub async fn search(
     let mut lists = vec![("word", words)];
     if model.name() != "none"
         && let Some(text) = r.text.as_ref().filter(|s| !s.trim().is_empty())
-        && let Some(vector) = model.embed(text).await
+        && let Some(vector) = model.embed_query(text).await
         && !vector.is_empty()
         && vector.iter().all(|v| v.is_finite())
     {
         lists.push((
             "semantic",
-            store.search_vectors(&r, model.name(), &vector).await?,
+            store
+                .search_vectors(&r, model.name(), model.model_version(), &vector)
+                .await?,
         ));
     }
     let ranked = rrf(&lists, config.search_rrf_k);
