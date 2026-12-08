@@ -3,6 +3,14 @@ use crate::domain::models::{deletion::DeleteRequest, error::Error};
 use crate::domain::services::memories::normalize;
 use serde_json::Value;
 use sqlx::{Postgres, Transaction};
+#[derive(Debug, Clone)]
+pub struct ExternalFileCleanup {
+    pub id: String,
+    pub source_system: String,
+    pub external_id: String,
+    pub attempts: i32,
+}
+
 pub struct MemoryDeletion {
     tx: Transaction<'static, Postgres>,
     pub ids: Vec<String>,
@@ -68,6 +76,19 @@ impl Store {
             let id = file["id"].as_str().unwrap();
             let affected=sqlx::query("DELETE FROM resource WHERE id=$1 AND NOT EXISTS(SELECT 1 FROM memory_resource WHERE resource_id=$1)").bind(id).execute(&mut *tx).await?.rows_affected();
             if affected > 0 && file["resource_type"] == "file" {
+                if file["source_system"] == "fsm" && file["ownership"] == "hippocampus" {
+                    let key = file["external_id"]
+                        .as_str()
+                        .filter(|s| !s.trim().is_empty())
+                        .ok_or_else(|| Error::invalid("The owned file has no storage key"))?;
+                    sqlx::query(
+                        "INSERT INTO external_file_cleanup (id, source_system, external_id, attempts, next_attempt_at, created_at) VALUES ($1, 'fsm', $2, 0, now(), now())",
+                    )
+                    .bind(super::store::id())
+                    .bind(key)
+                    .execute(&mut *tx)
+                    .await?;
+                }
                 unused.push(file);
             }
         }
@@ -77,6 +98,63 @@ impl Store {
             documents,
             files: unused,
         })
+    }
+    pub async fn pending_file_cleanups(
+        &self,
+        due_only: bool,
+        limit: i64,
+    ) -> Result<Vec<ExternalFileCleanup>, Error> {
+        let rows: Vec<(String, String, String, i32)> = if due_only {
+            sqlx::query_as(
+                "SELECT id, source_system, external_id, attempts FROM external_file_cleanup WHERE next_attempt_at <= now() ORDER BY next_attempt_at ASC, created_at ASC LIMIT $1",
+            )
+            .bind(limit)
+            .fetch_all(&self.pool)
+            .await?
+        } else {
+            sqlx::query_as(
+                "SELECT id, source_system, external_id, attempts FROM external_file_cleanup ORDER BY next_attempt_at ASC, created_at ASC LIMIT $1",
+            )
+            .bind(limit)
+            .fetch_all(&self.pool)
+            .await?
+        };
+        Ok(rows
+            .into_iter()
+            .map(
+                |(id, source_system, external_id, attempts)| ExternalFileCleanup {
+                    id,
+                    source_system,
+                    external_id,
+                    attempts,
+                },
+            )
+            .collect())
+    }
+    pub async fn complete_file_cleanup(&self, id: &str) -> Result<(), Error> {
+        sqlx::query("DELETE FROM external_file_cleanup WHERE id=$1")
+            .bind(id)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+    pub async fn retry_file_cleanup(
+        &self,
+        id: &str,
+        attempts: i32,
+        last_error: &str,
+    ) -> Result<(), Error> {
+        let shift = attempts.clamp(0, 7) as u32;
+        let backoff_secs = (30_i64.saturating_mul(1_i64 << shift)).min(3600) as f64;
+        sqlx::query(
+            "UPDATE external_file_cleanup SET attempts = attempts + 1, next_attempt_at = now() + make_interval(secs => $2), last_error = $3 WHERE id = $1",
+        )
+        .bind(id)
+        .bind(backoff_secs)
+        .bind(last_error)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
     }
 }
 impl MemoryDeletion {

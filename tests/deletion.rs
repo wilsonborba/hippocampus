@@ -157,16 +157,17 @@ async fn shared_file_last_link_failure_retry_and_scope() {
         .await
         .unwrap()
     });
+    let fsm_client = FsmClient::new(
+        format!("http://{address}"),
+        "fixture-only".into(),
+        "hippocampus".into(),
+    );
     let app = router(AppState {
         service: service.clone(),
         documents: documents.clone(),
         embedding: Arc::new(DisabledEmbedding),
         api_keys: Default::default(),
-        filestore: Arc::new(FsmClient::new(
-            format!("http://{address}"),
-            "fixture-only".into(),
-            "hippocampus".into(),
-        )),
+        filestore: Arc::new(fsm_client.clone()),
     });
     // Mixed valid and wrong-scope requests must roll back every id before any remote call.
     assert_eq!(
@@ -192,20 +193,8 @@ async fn shared_file_last_link_failure_retry_and_scope() {
     assert!(documents.get(&ids[0]).await.is_none());
     assert_eq!(fsm.calls.load(Ordering::SeqCst), 0);
     assert!(store.relationships(&ids[2]).await.unwrap().is_empty());
+    // FSM outage must still commit Postgres delete and queue external cleanup for retry.
     fsm.fail.store(true, Ordering::SeqCst);
-    assert_eq!(
-        call(&app, &w, vec![ids[1].clone()], "alice").await.0,
-        StatusCode::BAD_GATEWAY
-    );
-    assert!(store.get(Table::Memory, &ids[1]).await.unwrap().is_some());
-    assert!(
-        store
-            .get(Table::Resource, &first.resource_id)
-            .await
-            .unwrap()
-            .is_some()
-    );
-    fsm.fail.store(false, Ordering::SeqCst);
     let (status, result) = call(
         &app,
         &w,
@@ -215,6 +204,7 @@ async fn shared_file_last_link_failure_retry_and_scope() {
     .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(result["data"], json!([ids[1]]));
+    assert!(store.get(Table::Memory, &ids[1]).await.unwrap().is_none());
     assert!(
         store
             .get(Table::Resource, &first.resource_id)
@@ -222,7 +212,25 @@ async fn shared_file_last_link_failure_retry_and_scope() {
             .unwrap()
             .is_none()
     );
+    assert_eq!(fsm.calls.load(Ordering::SeqCst), 1);
+    let pending = store.pending_file_cleanups(false, 20).await.unwrap();
+    assert!(
+        pending
+            .iter()
+            .any(|item| item.external_id == "fixture-file" && item.attempts == 1)
+    );
+    fsm.fail.store(false, Ordering::SeqCst);
+    let flushed = hippocampus::domain::services::deletion::flush_pending_file_cleanups(
+        &store,
+        &fsm_client,
+        32,
+    )
+    .await
+    .unwrap();
+    assert!(flushed.deleted >= 1);
     assert_eq!(fsm.calls.load(Ordering::SeqCst), 2);
+    let remaining = store.pending_file_cleanups(false, 20).await.unwrap();
+    assert!(!remaining.iter().any(|item| item.external_id == "fixture-file"));
     assert_eq!(
         call(&app, &w, vec![ids[1].clone()], "alice").await.1["data"],
         json!([])
