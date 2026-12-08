@@ -4212,6 +4212,24 @@
             },
             "default": []
           },
+          "session_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resource_source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resource_external_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "historical": {
             "type": "boolean",
             "default": false
