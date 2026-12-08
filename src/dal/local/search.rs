@@ -48,6 +48,35 @@ pub(crate) fn push_scope<'a>(q: &mut QueryBuilder<'a, Postgres>, r: &'a SearchRe
             .push_bind(&r.memory_types)
             .push(")");
     }
+    if let Some(session_id) = r.session_id.as_deref().filter(|s| !s.trim().is_empty()) {
+        q.push(" AND EXISTS (SELECT 1 FROM memory_resource mr JOIN resource r ON r.id=mr.resource_id WHERE mr.memory_id=m.id AND r.resource_type='chat' AND r.external_id=")
+            .push_bind(session_id)
+            .push(")");
+    }
+    if r.resource_source
+        .as_deref()
+        .is_some_and(|s| !s.trim().is_empty())
+        || r.resource_external_id
+            .as_deref()
+            .is_some_and(|s| !s.trim().is_empty())
+    {
+        q.push(" AND EXISTS (SELECT 1 FROM memory_resource mr JOIN resource r ON r.id=mr.resource_id WHERE mr.memory_id=m.id");
+        if let Some(source) = r
+            .resource_source
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+        {
+            q.push(" AND r.source_system=").push_bind(source);
+        }
+        if let Some(ext) = r
+            .resource_external_id
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+        {
+            q.push(" AND r.external_id=").push_bind(ext);
+        }
+        q.push(")");
+    }
 }
 impl Store {
     pub async fn search_words(&self, r: &SearchRequest) -> Result<Vec<String>, Error> {
