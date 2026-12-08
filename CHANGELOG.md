@@ -1,6 +1,16 @@
 # Changelog
 
 
+## v2.3.0 - 2026-12-08
+
+
+### Features
+
+- Queue external FSM file cleanup asynchronously after durable Postgres memory deletion with retry backoff and background drain (#43)
+
+- Add session_id, resource_source, and resource_external_id filters to SearchRequest (#43)
+
+
 ## v2.2.1 - 2026-12-04
 
 

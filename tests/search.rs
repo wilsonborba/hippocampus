@@ -260,12 +260,81 @@ async fn filtered_search_word_vector_history_and_expansion() {
             let rows: Value = serde_json::from_slice(&output.stdout).unwrap();
             assert_eq!(rows[0]["id"], ids[0]);
         }
+        // session_id and resource_source/resource_external_id filter memories to linked chat resources.
+        let session_a = format!("sess-a-{}", uuid::Uuid::new_v4().simple());
+        let session_b = format!("sess-b-{}", uuid::Uuid::new_v4().simple());
+        let res_a = store
+            .register_resource(
+                serde_json::from_value(json!({
+                    "resource_type": "chat",
+                    "source_system": "cortex",
+                    "external_id": session_a,
+                }))
+                .unwrap(),
+            )
+            .await
+            .unwrap();
+        let res_b = store
+            .register_resource(
+                serde_json::from_value(json!({
+                    "resource_type": "chat",
+                    "source_system": "cortex",
+                    "external_id": session_b,
+                }))
+                .unwrap(),
+            )
+            .await
+            .unwrap();
+        service
+            .link_resource(&ids[0], &res_a, "references", None)
+            .await
+            .unwrap();
+        service
+            .link_resource(&ids[1], &res_b, "references", None)
+            .await
+            .unwrap();
+        let scoped_a = search(
+            &store,
+            &DisabledEmbedding,
+            req(&w, json!({"session_id": session_a})),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            scoped_a
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|r| r["memory"]["id"].as_str().unwrap())
+                .collect::<Vec<_>>(),
+            vec![ids[0].as_str()]
+        );
+        let scoped_ext = search(
+            &store,
+            &DisabledEmbedding,
+            req(
+                &w,
+                json!({"resource_source": "cortex", "resource_external_id": session_b}),
+            ),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            scoped_ext
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|r| r["memory"]["id"].as_str().unwrap())
+                .collect::<Vec<_>>(),
+            vec![ids[1].as_str()]
+        );
     }
     sqlx::query("DELETE FROM memory_relationship WHERE source_memory_id=ANY($1) OR target_memory_id=ANY($1)").bind(&ids).execute(&pool).await.unwrap();
     for table in [
         "memory_embedding",
         "memory_tag",
         "memory_entity",
+        "memory_resource",
         "memory_event",
     ] {
         sqlx::query(&format!("DELETE FROM {table} WHERE memory_id=ANY($1)"))

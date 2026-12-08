@@ -12,6 +12,12 @@ pub struct SearchRequest {
     #[serde(default)]
     pub memory_types: Vec<String>,
     #[serde(default)]
+    pub session_id: Option<String>,
+    #[serde(default)]
+    pub resource_source: Option<String>,
+    #[serde(default)]
+    pub resource_external_id: Option<String>,
+    #[serde(default)]
     pub historical: bool,
     #[serde(default)]
     pub expand: u8,
