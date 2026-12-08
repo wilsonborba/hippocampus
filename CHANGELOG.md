@@ -1,6 +1,44 @@
 # Changelog
 
 
+## v2.2.1 - 2026-12-04
+
+
+### Bug Fixes
+
+- Preserve long memory input during indexing (#17)
+
+- Merge complete long input indexing (#17)
+
+
+### Chores
+
+- Merge v2.2.0 back to development
+
+- Merge v2.2.0 back to feature/main
+
+- Integrate semantic indexing for v2.2.1
+
+
+## v2.2.0 - 2026-12-04
+
+
+### Chores
+
+- Merge v2.1.2 back to development
+
+- Merge v2.1.2 back to feature/main
+
+- Integrate semantic indexing for v2.2.0
+
+
+### Features
+
+- Activate scoped semantic indexing (#17)
+
+- Merge scoped semantic indexing (#17)
+
+
 ## v2.1.2 - 2026-11-12
 
 
