@@ -725,10 +725,12 @@ pub async fn execute(cli: Cli, state: AppState) -> Result<(), Error> {
                 ("expire_memories", config.expiration_interval),
                 ("sync_documents", config.document_sync_interval),
                 ("generate_embeddings", config.embedding.interval),
+                ("cleanup_files", std::time::Duration::from_secs(60)),
                 ("reconcile", config.reconciliation_interval),
             ] {
                 let store = service.store.clone();
                 let docs = state.documents.clone();
+                let files = state.filestore.clone();
                 let cfg = config.clone();
                 jobs.push(ScheduledJob {
                     name,
@@ -736,6 +738,7 @@ pub async fn execute(cli: Cli, state: AppState) -> Result<(), Error> {
                     run: Arc::new(move || {
                         let store = store.clone();
                         let docs = docs.clone();
+                        let files = files.clone();
                         let cfg = cfg.clone();
                         Box::pin(async move {
                             match name {
@@ -763,6 +766,14 @@ pub async fn execute(cli: Cli, state: AppState) -> Result<(), Error> {
                                         &cfg.embedding.index_workspaces,
                                         cfg.embedding.batch_limit,
                                         chrono::Utc::now(),
+                                    )
+                                    .await?;
+                                }
+                                "cleanup_files" => {
+                                    crate::domain::services::deletion::cleanup_pending_files(
+                                        &store,
+                                        files.as_ref(),
+                                        64,
                                     )
                                     .await?;
                                 }
