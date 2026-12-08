@@ -45,6 +45,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         documents,
         api_keys: Arc::new(keys),
     };
+    let cleanup_store = state.service.store.clone();
+    let cleanup_files = state.filestore.clone();
+    tokio::spawn(async move {
+        let mut ticker = tokio::time::interval(std::time::Duration::from_secs(60));
+        ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        loop {
+            ticker.tick().await;
+            if let Err(err) = hippocampus::domain::services::deletion::cleanup_pending_files(
+                &cleanup_store,
+                cleanup_files.as_ref(),
+                64,
+            )
+            .await
+            {
+                tracing::warn!(error = %err.message, "Background external file cleanup tick failed");
+            }
+        }
+    });
     let listener = tokio::net::TcpListener::bind(config.listen).await?;
     tracing::info!(address=%config.listen,"Server started");
     axum::serve(listener, router(state)).await?;
