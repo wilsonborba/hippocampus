@@ -29,7 +29,7 @@ impl MemoryService {
             .as_ref()
             .is_some_and(|s| s.chars().count() > 128)
         {
-            return Err(Error::invalid("user_id is not valid"));
+            return Err(Error::invalid("user_uuid_id is not valid"));
         }
         file.scope.user_id = file.scope.user_id.filter(|s| !s.is_empty());
         if file.filename.is_empty() {

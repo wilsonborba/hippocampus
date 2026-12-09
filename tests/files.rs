@@ -102,7 +102,7 @@ fn form(
         form = form.text("app_id", "cortex");
     }
     if let Some(user) = user {
-        form = form.text("user_id", user.to_owned());
+        form = form.text("user_uuid_id", user.to_owned());
     }
     form
 }
@@ -163,7 +163,7 @@ async fn upload_empty_text_download_scope_and_failure() {
         assert_eq!(memory["data"]["title"], name);
         assert_eq!(memory["data"]["content"], text);
         assert_eq!(memory["data"]["app_id"], "cortex");
-        assert_eq!(memory["data"]["user_id"], json!(user));
+        assert_eq!(memory["data"]["user_uuid_id"], json!(user));
         assert!(documents.get(&mid).await.is_none());
         let resource: Value = c
             .get(format!("{api}/api/v1/resources/{rid}"))
@@ -183,7 +183,7 @@ async fn upload_empty_text_download_scope_and_failure() {
             .query(&[
                 ("workspace_id", workspace.as_str()),
                 ("app_id", "cortex"),
-                ("user_id", "other-user"),
+                ("user_uuid_id", "other-user"),
             ])
             .send()
             .await
@@ -195,7 +195,7 @@ async fn upload_empty_text_download_scope_and_failure() {
             .query(&[
                 ("workspace_id", workspace.as_str()),
                 ("app_id", "cortex"),
-                ("user_id", "other-user"),
+                ("user_uuid_id", "other-user"),
             ])
             .send()
             .await
@@ -213,7 +213,7 @@ async fn upload_empty_text_download_scope_and_failure() {
             .query(&[
                 ("workspace_id", workspace.as_str()),
                 ("app_id", "cortex"),
-                ("user_id", user.unwrap_or("")),
+                ("user_uuid_id", user.unwrap_or("")),
             ])
             .send()
             .await

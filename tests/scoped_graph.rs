@@ -48,7 +48,7 @@ async fn shared_names_never_cross_scope() {
         (None, "Machine", "fixture"),
         (Some("alice"), "OtherApp", "other"),
     ] {
-        let req:MemoryCreateRequest=serde_json::from_value(json!({"workspace_id":w,"app_id":app,"user_id":user,"title":name,"tags":[format!("shared:{w}")]})).unwrap();
+        let req:MemoryCreateRequest=serde_json::from_value(json!({"workspace_id":w,"app_id":app,"user_uuid_id":user,"title":name,"tags":[format!("shared:{w}")]})).unwrap();
         let memory = service.create(req).await.unwrap();
         let id = memory["id"].as_str().unwrap().to_owned();
         let entity = service
@@ -190,7 +190,7 @@ async fn shared_names_never_cross_scope() {
             "entities/search".into(),
             format!("graph/nodes/tag:{tag}"),
         ] {
-            let uri = format!("/api/v1/{path}?workspace_id={w}&app_id=fixture&user_id=alice");
+            let uri = format!("/api/v1/{path}?workspace_id={w}&app_id=fixture&user_uuid_id=alice");
             let response = app
                 .clone()
                 .oneshot(Request::get(uri).body(Body::empty()).unwrap())
@@ -206,7 +206,7 @@ async fn shared_names_never_cross_scope() {
         let response = app
             .oneshot(
                 Request::get(format!(
-                    "/api/v1/graph/nodes/{}?workspace_id={w}&app_id=fixture&user_id=alice",
+                    "/api/v1/graph/nodes/{}?workspace_id={w}&app_id=fixture&user_uuid_id=alice",
                     memories[1]
                 ))
                 .body(Body::empty())
@@ -294,7 +294,7 @@ async fn scoped_depth_three_preserves_legacy_limit_and_user_boundary() {
     let w = format!("depth-{}", uuid::Uuid::new_v4().simple());
     let mut memories = vec![];
     for i in 0..5 {
-        let request:MemoryCreateRequest=serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_id":if i==4 {"bob"}else{"alice"},"title":format!("node-{i}")})).unwrap();
+        let request:MemoryCreateRequest=serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":if i==4 {"bob"}else{"alice"},"title":format!("node-{i}")})).unwrap();
         memories.push(
             service.create(request).await.unwrap()["id"]
                 .as_str()
@@ -377,7 +377,7 @@ async fn chat_resources_keep_scope_and_node_context() {
         let memory = service
             .create(
                 serde_json::from_value(
-                    json!({"workspace_id":scope,"app_id":app,"user_id":user,"title":title}),
+                    json!({"workspace_id":scope,"app_id":app,"user_uuid_id":user,"title":title}),
                 )
                 .unwrap(),
             )
@@ -460,7 +460,7 @@ async fn chat_resources_keep_scope_and_node_context() {
     });
     for (user, status) in [("alice", StatusCode::OK), ("bob", StatusCode::NOT_FOUND)] {
         let uri = format!(
-            "/api/v1/graph/nodes/{chat_node}?workspace_id={workspace}&app_id=fixture&user_id={user}"
+            "/api/v1/graph/nodes/{chat_node}?workspace_id={workspace}&app_id=fixture&user_uuid_id={user}"
         );
         let response = app
             .clone()

@@ -7,7 +7,7 @@ use hippocampus::{
 };
 use serde_json::{Value, json};
 fn req(w: &str, user: Option<&str>, name: &str, is_self: bool) -> PersonaCreate {
-    serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_id":user,"entity_type":"person","canonical_name":name,"aliases":["Ally"],"is_self":is_self})).unwrap()
+    serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":user,"entity_type":"person","canonical_name":name,"aliases":["Ally"],"is_self":is_self})).unwrap()
 }
 #[tokio::test]
 #[ignore = "requires hippocampus_v2_test"]
@@ -38,7 +38,7 @@ async fn scope_self_alias_and_boundaries() {
         .await
         .is_err()
     );
-    let other_app=serde_json::from_value(json!({"workspace_id":w,"app_id":"other","user_id":"alice","entity_type":"bot","canonical_name":"Assistant","is_self":true})).unwrap();
+    let other_app=serde_json::from_value(json!({"workspace_id":w,"app_id":"other","user_uuid_id":"alice","entity_type":"bot","canonical_name":"Assistant","is_self":true})).unwrap();
     ids.push(
         create(&store, &docs, other_app).await.unwrap()["id"]
             .as_str()
@@ -46,27 +46,27 @@ async fn scope_self_alias_and_boundaries() {
             .into(),
     );
     for (i, user) in [Some("alice"), Some("bob"), None].into_iter().enumerate() {
-        let r=serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_id":user,"text":"Ask ALLY, and Alice Smith."})).unwrap();
+        let r=serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":user,"text":"Ask ALLY, and Alice Smith."})).unwrap();
         let found = matches(&store, &docs, r).await.unwrap();
         assert_eq!(found.len(), 1);
         assert_eq!(found[0]["id"], ids[i]);
-        let r=serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_id":user,"text":"Alliance and Alice Smithsonian"})).unwrap();
+        let r=serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":user,"text":"Alliance and Alice Smithsonian"})).unwrap();
         assert!(matches(&store, &docs, r).await.unwrap().is_empty());
     }
     let all = serde_json::from_value(json!({"workspace_id":w})).unwrap();
     assert_eq!(list(&store, &docs, all).await.unwrap().len(), 4);
     let wrong: PersonaUpdate = serde_json::from_value(
-        json!({"workspace_id":w,"app_id":"fixture","user_id":"bob","canonical_name":"Changed"}),
+        json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":"bob","canonical_name":"Changed"}),
     )
     .unwrap();
     assert!(update(&store, &docs, &ids[0], wrong).await.is_err());
-    let change=serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_id":"alice","canonical_name":"New Name","aliases":["Newest"],"is_self":false})).unwrap();
+    let change=serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":"alice","canonical_name":"New Name","aliases":["Newest"],"is_self":false})).unwrap();
     let changed = update(&store, &docs, &ids[0], change).await.unwrap();
     assert_eq!(changed["canonical_name"], "New Name");
     assert_eq!(changed["aliases"], json!(["Newest"]));
     assert_eq!(changed["is_self"], false);
     let r = serde_json::from_value(
-        json!({"workspace_id":w,"app_id":"fixture","user_id":"alice","text":"Newest!"}),
+        json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":"alice","text":"Newest!"}),
     )
     .unwrap();
     assert_eq!(matches(&store, &docs, r).await.unwrap()[0]["id"], ids[0]);
@@ -93,19 +93,19 @@ async fn scope_self_alias_and_boundaries() {
         });
         for (path, status) in [
             (
-                format!("entities?workspace_id={w}&app_id=fixture&user_id=alice"),
+                format!("entities?workspace_id={w}&app_id=fixture&user_uuid_id=alice"),
                 StatusCode::OK,
             ),
             (
                 format!(
-                    "entities/{}?workspace_id={w}&app_id=fixture&user_id=alice",
+                    "entities/{}?workspace_id={w}&app_id=fixture&user_uuid_id=alice",
                     ids[0]
                 ),
                 StatusCode::OK,
             ),
             (
                 format!(
-                    "entities/{}?workspace_id={w}&app_id=fixture&user_id=bob",
+                    "entities/{}?workspace_id={w}&app_id=fixture&user_uuid_id=bob",
                     ids[0]
                 ),
                 StatusCode::NOT_FOUND,
@@ -123,7 +123,8 @@ async fn scope_self_alias_and_boundaries() {
                 .unwrap();
             assert_eq!(response.status(), status);
         }
-        let body = json!({"workspace_id":w,"app_id":"fixture","user_id":"alice","text":"Newest"});
+        let body =
+            json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":"alice","text":"Newest"});
         let response = app
             .oneshot(
                 Request::post("/api/v1/entities/match")
