@@ -410,7 +410,7 @@ async fn run_smoke(attempt_id: &str) -> Result<(), &'static str> {
             "memory_type": "semantic",
             "workspace_id": workspace,
             "app_id": app_id,
-            "user_id": null
+            "user_uuid_id": null
         });
         let response = call(&app, "/api/v1/memories", request, StatusCode::CREATED).await?;
         let id = response["data"]["id"]
@@ -497,7 +497,7 @@ async fn run_smoke(attempt_id: &str) -> Result<(), &'static str> {
             &app,
             "/api/v1/search",
             json!({"text":question,"workspace_id":workspace,"app_id":app_id,
-                   "user_id":null,"limit":6,"expand":0,"historical":false}),
+                   "user_uuid_id":null,"limit":6,"expand":0,"historical":false}),
             StatusCode::OK,
         )
         .await?;
@@ -547,7 +547,7 @@ async fn run_smoke(attempt_id: &str) -> Result<(), &'static str> {
             &lexical_app,
             "/api/v1/search",
             json!({"text":question,"workspace_id":workspace,"app_id":app_id,
-                   "user_id":null,"limit":6,"expand":0,"historical":false}),
+                   "user_uuid_id":null,"limit":6,"expand":0,"historical":false}),
             StatusCode::OK,
         )
         .await?;
@@ -606,7 +606,7 @@ async fn run_smoke(attempt_id: &str) -> Result<(), &'static str> {
         &scope_app,
         "/api/v1/search",
         json!({"text":"paramedics treated passenger","workspace_id":workspace,
-               "app_id":format!("{app_id}-other"),"user_id":null,"limit":6,"expand":0}),
+               "app_id":format!("{app_id}-other"),"user_uuid_id":null,"limit":6,"expand":0}),
         StatusCode::OK,
     )
     .await?;
@@ -620,7 +620,7 @@ async fn run_smoke(attempt_id: &str) -> Result<(), &'static str> {
         &scope_app,
         "/api/v1/search",
         json!({"text":"paramedics treated passenger","workspace_id":workspace,
-               "app_id":app_id,"user_id":"p3-smoke-user-probe","limit":6,"expand":0}),
+               "app_id":app_id,"user_uuid_id":"p3-smoke-user-probe","limit":6,"expand":0}),
         StatusCode::OK,
     )
     .await?;
@@ -635,7 +635,7 @@ async fn run_smoke(attempt_id: &str) -> Result<(), &'static str> {
         &lexical_app,
         "/api/v1/search",
         json!({"text":"paramedics treated passenger","workspace_id":workspace,
-               "app_id":app_id,"user_id":null,"limit":6,"expand":0}),
+               "app_id":app_id,"user_uuid_id":null,"limit":6,"expand":0}),
         StatusCode::OK,
     )
     .await?;

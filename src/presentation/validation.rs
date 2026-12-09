@@ -227,6 +227,11 @@ impl<S: Send + Sync> axum::extract::FromRequestParts<S> for ApiQuery {
         >::from_request_parts(parts, state)
         .await
         .map_err(IntoResponse::into_response)?;
+        // The API names the user UUID `user_uuid_id`; the stored field and the
+        // filter key are `user_id`.
+        if let Some(user) = filters.remove("user_uuid_id") {
+            filters.insert("user_id".into(), user);
+        }
         let mut errors = vec![];
         for field in ["depth", "max_nodes", "limit"] {
             if let Some(value) = filters.get(field)

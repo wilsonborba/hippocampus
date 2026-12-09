@@ -29,7 +29,7 @@ async fn published_versions_guardrail_old_reads_and_real_document_delete() {
             .unwrap();
     assert_eq!(draft(&store, schema).await.unwrap().status, "draft");
     let request = |name: &str, attributes: Value| {
-        serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_id":"user","entity_type":"person","canonical_name":name,"aliases":["Old Alias"],"attributes":attributes})).unwrap()
+        serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":"user","entity_type":"person","canonical_name":name,"aliases":["Old Alias"],"attributes":attributes})).unwrap()
     };
     assert!(
         create(
@@ -115,20 +115,20 @@ async fn published_versions_guardrail_old_reads_and_real_document_delete() {
     let new_id = new["id"].as_str().unwrap().to_owned();
     assert_eq!(new["schema_version"], 2);
     let scope =
-        serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_id":"user"}))
+        serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":"user"}))
             .unwrap();
     let rows = list(&store, &docs, scope).await.unwrap();
     assert_eq!(rows.len(), 2);
     let old_row = rows.iter().find(|p| p["id"] == old).unwrap();
     assert_eq!(old_row["schema_version"], 1);
     assert_eq!(old_row["attributes"]["preference"], "short");
-    let change=serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_id":"user","attributes":{"email":"changed@example.invalid","preference":"clear"}})).unwrap();
+    let change=serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":"user","attributes":{"email":"changed@example.invalid","preference":"clear"}})).unwrap();
     assert_eq!(
         update(&store, &docs, &old, change).await.unwrap()["schema_version"],
         1
     );
     let query = serde_json::from_value(
-        json!({"workspace_id":w,"app_id":"fixture","user_id":"user","text":"Old Persona"}),
+        json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":"user","text":"Old Persona"}),
     )
     .unwrap();
     let found = matches(&store, &docs, query).await.unwrap();
@@ -208,7 +208,7 @@ async fn published_versions_guardrail_old_reads_and_real_document_delete() {
                     .unwrap();
             assert!(!body["data"]["fields"].as_array().unwrap().is_empty());
         }
-        let body = json!({"workspace_id":w,"app_id":"fixture","user_id":"user","entity_type":"person","canonical_name":"HTTP Invalid","attributes":{"email":4}});
+        let body = json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":"user","entity_type":"person","canonical_name":"HTTP Invalid","attributes":{"email":4}});
         let response = app
             .clone()
             .oneshot(
@@ -254,7 +254,7 @@ async fn published_versions_guardrail_old_reads_and_real_document_delete() {
     let memory_service = hippocampus::domain::services::memories::MemoryService {
         store: store.clone(),
     };
-    let memory=memory_service.create(serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_id":"user","title":"Retained memory","entities":[{"entity_type":"person","canonical_name":"Old Persona"}]})).unwrap()).await.unwrap();
+    let memory=memory_service.create(serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":"user","title":"Retained memory","entities":[{"entity_type":"person","canonical_name":"Old Persona"}]})).unwrap()).await.unwrap();
     let memory_id = memory["id"].as_str().unwrap().to_owned();
     let linked: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM memory_entity WHERE memory_id=$1 AND entity_id=$2",
@@ -298,7 +298,7 @@ async fn published_versions_guardrail_old_reads_and_real_document_delete() {
         let response = app
             .oneshot(
                 Request::delete(format!(
-                    "/api/v1/entities/{old}?workspace_id={w}&app_id=fixture&user_id=user"
+                    "/api/v1/entities/{old}?workspace_id={w}&app_id=fixture&user_uuid_id=user"
                 ))
                 .body(Body::empty())
                 .unwrap(),
