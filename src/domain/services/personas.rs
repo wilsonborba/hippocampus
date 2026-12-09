@@ -133,7 +133,14 @@ async fn present(documents: &Documents, mut persona: Value) -> Result<Value, Err
             "updated_at",
         ]
         .into_iter()
-        .filter_map(|k| persona.get(k).map(|v| (k.to_owned(), v.clone())))
+        .filter_map(|k| {
+            persona.get(k).map(|v| {
+                (
+                    crate::domain::services::memories::wire_name(k).to_owned(),
+                    v.clone(),
+                )
+            })
+        })
         .collect(),
     ))
 }

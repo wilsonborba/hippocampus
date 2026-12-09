@@ -52,7 +52,7 @@ async fn call(app: &Router, w: &str, ids: Vec<String>, user: &str) -> (StatusCod
             Request::post("/api/v1/memories/delete")
                 .header("content-type", "application/json")
                 .body(Body::from(
-                    json!({"workspace_id":w,"app_id":"fixture","user_id":user,"memory_ids":ids})
+                    json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":user,"memory_ids":ids})
                         .to_string(),
                 ))
                 .unwrap(),
@@ -97,7 +97,7 @@ async fn shared_file_last_link_failure_retry_and_scope() {
         .unwrap();
     let mut ids = vec![first.memory_id.clone()];
     for user in ["alice", "bob"] {
-        let r:MemoryCreateRequest=serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_id":user,"title":"shared","tags":[format!("shared:{w}")]})).unwrap();
+        let r:MemoryCreateRequest=serde_json::from_value(json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":user,"title":"shared","tags":[format!("shared:{w}")]})).unwrap();
         ids.push(
             service.create(r).await.unwrap()["id"]
                 .as_str()
@@ -298,7 +298,7 @@ async fn chat_resource_cleanup_keeps_shared_links_and_checks_scope() {
     let mut ids = vec![];
     for user in ["alice", "bob"] {
         let request = serde_json::from_value(json!({
-            "workspace_id":workspace,"app_id":"fixture","user_id":user,"title":"Synthetic exchange",
+            "workspace_id":workspace,"app_id":"fixture","user_uuid_id":user,"title":"Synthetic exchange",
             "resources":[{"resource_type":"chat","source_system":"cortex","external_id":workspace,
                 "title":"Synthetic chat","relationship":"created_in"}]
         }))
@@ -318,7 +318,7 @@ async fn chat_resource_cleanup_keeps_shared_links_and_checks_scope() {
             .unwrap();
     let request = |user: &str, memory_ids: Vec<String>| {
         serde_json::from_value(json!({
-            "workspace_id":workspace,"app_id":"fixture","user_id":user,"memory_ids":memory_ids
+            "workspace_id":workspace,"app_id":"fixture","user_uuid_id":user,"memory_ids":memory_ids
         }))
         .unwrap()
     };
