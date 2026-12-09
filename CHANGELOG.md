@@ -1,6 +1,14 @@
 # Changelog
 
 
+## v2.4.0 - 2026-12-09
+
+
+### Bug Fixes
+
+- Name the scope user `user_uuid_id` in requests and replies (memories, personas, search, graph node metadata, file uploads). The value is the gateway `x-uuid`. Requests still accept `user_id`; the `user_id` columns do not change (#44)
+
+
 ## v2.3.0 - 2026-12-08
 
 
