@@ -11,8 +11,12 @@ fn scope_is_explicit() {
     let all: ReadScope = serde_json::from_value(json!({"workspace_id":"asodya"})).unwrap();
     assert_eq!(all.user_id, UserFilter::Any);
     let a2a: ReadScope =
-        serde_json::from_value(json!({"workspace_id":"asodya","user_id":null})).unwrap();
+        serde_json::from_value(json!({"workspace_id":"asodya","user_uuid_id":null})).unwrap();
     assert_eq!(a2a.user_id, UserFilter::AppOnly);
+    // Callers built before the rename still send the scope user as `user_id`.
+    let legacy: ReadScope =
+        serde_json::from_value(json!({"workspace_id":"asodya","user_id":"alice"})).unwrap();
+    assert_eq!(legacy.user_id, UserFilter::User("alice".into()));
 }
 #[tokio::test]
 #[ignore = "requires the restored hippocampus_v2_test database"]
@@ -39,9 +43,10 @@ async fn real_database_isolation() {
         (Some("cortex"), json!("u1"), 1),
         (None, json!("u1"), 2),
     ] {
-        let scope: ReadScope =
-            serde_json::from_value(json!({"workspace_id":workspace,"app_id":app,"user_id":user}))
-                .unwrap();
+        let scope: ReadScope = serde_json::from_value(
+            json!({"workspace_id":workspace,"app_id":app,"user_uuid_id":user}),
+        )
+        .unwrap();
         assert_eq!(
             hippocampus::dal::local::memories::scoped_memory_ids(&pool, &scope)
                 .await

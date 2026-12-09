@@ -30,7 +30,7 @@ impl EmbeddingSource for Model {
     }
 }
 fn req(w: &str, extra: Value) -> SearchRequest {
-    let mut v = json!({"workspace_id":w,"app_id":"fixture","user_id":"alice"});
+    let mut v = json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":"alice"});
     v.as_object_mut()
         .unwrap()
         .extend(extra.as_object().unwrap().clone());
@@ -63,7 +63,7 @@ async fn filtered_search_word_vector_history_and_expansion() {
         ("machine", None, vec![]),
     ] {
         let r: MemoryCreateRequest = serde_json::from_value(
-            json!({"workspace_id":w,"app_id":"fixture","user_id":user,"title":title,"tags":tags}),
+            json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":user,"title":title,"tags":tags}),
         )
         .unwrap();
         ids.push(
@@ -75,7 +75,7 @@ async fn filtered_search_word_vector_history_and_expansion() {
     }
     for _ in 0..25 {
         let r: MemoryCreateRequest = serde_json::from_value(
-            json!({"workspace_id":w,"app_id":"fixture","user_id":"alice","title":"distractor"}),
+            json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":"alice","title":"distractor"}),
         )
         .unwrap();
         ids.push(
@@ -219,7 +219,7 @@ async fn filtered_search_word_vector_history_and_expansion() {
         .unwrap();
     assert_eq!(only[0]["memory"]["id"], ids[1]);
     assert_eq!(
-        run(req(&w, json!({"user_id":null})))
+        run(req(&w, json!({"user_uuid_id":null})))
             .await
             .unwrap()
             .as_array()
@@ -246,7 +246,7 @@ async fn filtered_search_word_vector_history_and_expansion() {
             documents: Documents::default(),
             api_keys: Default::default(),
         });
-        let response=app.oneshot(Request::post("/api/v1/search").header("content-type","application/json").body(Body::from(json!({"workspace_id":w,"app_id":"fixture","user_id":"alice","text":"needle"}).to_string())).unwrap()).await.unwrap();
+        let response=app.oneshot(Request::post("/api/v1/search").header("content-type","application/json").body(Body::from(json!({"workspace_id":w,"app_id":"fixture","user_uuid_id":"alice","text":"needle"}).to_string())).unwrap()).await.unwrap();
         assert_eq!(response.status(), StatusCode::OK);
         let body: Value =
             serde_json::from_slice(&to_bytes(response.into_body(), 65536).await.unwrap()).unwrap();
