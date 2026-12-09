@@ -594,7 +594,11 @@ async fn upload_file(
     let scope = crate::domain::models::scope::WriteScope {
         workspace_id: required("workspace_id")?,
         app_id: required("app_id")?,
-        user_id: fields.get("user_id").cloned().filter(|s| !s.is_empty()),
+        user_id: fields
+            .get("user_uuid_id")
+            .or_else(|| fields.get("user_id"))
+            .cloned()
+            .filter(|s| !s.is_empty()),
     };
     let upload = crate::domain::models::files::FileUpload {
         scope,

@@ -130,9 +130,18 @@ pub fn projection(value: &Value, table: Table) -> Value {
     Value::Object(
         fields
             .iter()
-            .map(|k| (k.to_string(), value[*k].clone()))
+            .map(|k| (wire_name(k).to_string(), value[*k].clone()))
             .collect(),
     )
+}
+/// The API name of a stored field. The `user_id` column holds the user UUID,
+/// which every Asodya API names `user_uuid_id` (gateway `x-uuid`).
+pub fn wire_name(field: &str) -> &str {
+    if field == "user_id" {
+        "user_uuid_id"
+    } else {
+        field
+    }
 }
 #[derive(Clone)]
 pub struct MemoryService {

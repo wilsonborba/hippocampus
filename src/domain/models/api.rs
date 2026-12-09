@@ -37,7 +37,8 @@ pub struct MemoryCreateRequest {
     #[serde(default)]
     pub metadata: BTreeMap<String, Value>,
     pub app_id: String,
-    #[serde(default)]
+    /// The user UUID (gateway `x-uuid`). The column stays `user_id`.
+    #[serde(default, rename = "user_uuid_id", alias = "user_id")]
     pub user_id: Option<String>,
 }
 fn memory_create_request_workspace_id_default() -> String {
