@@ -1,22 +1,71 @@
 # Changelog
 
 
+## v2.5.0 - 2026-12-29
+
+
+### Chores
+
+- Back-merge v2.4.0 into development
+
+- Ignore cache directory in gitignore
+
+- Back-merge main into development
+
+- Back-merge main into feature/main
+
+
+### Features
+
+- Add stateless POST /api/v1/embed endpoint using configured embedding engine (#45)
+
+
+### merge
+
+- Add cache ignore rule into feature/main
+
+- Promote gitignore update into development
+
+- Promote gitignore update into main
+
+
 ## v2.4.0 - 2026-12-09
 
 
 ### Bug Fixes
 
-- Name the scope user `user_uuid_id` in requests and replies (memories, personas, search, graph node metadata, file uploads). The value is the gateway `x-uuid`. Requests still accept `user_id`; the `user_id` columns do not change (#44)
+- Name the scope user user_uuid_id (#44)
+
+
+### Chores
+
+- Merge v2.2.1 back to development
+
+- Merge v2.2.1 back to feature/main
+
+- V2.4.0
+
+
+### merge
+
+- Bring the user_uuid_id scope rename into development (#44)
+
+- Release v2.4.0 into main
 
 
 ## v2.3.0 - 2026-12-08
 
 
+### Chores
+
+- Sync development with v2.2.1
+
+- Sync feature/main with v2.2.1
+
+
 ### Features
 
-- Queue external FSM file cleanup asynchronously after durable Postgres memory deletion with retry backoff and background drain (#43)
-
-- Add session_id, resource_source, and resource_external_id filters to SearchRequest (#43)
+- Queue async FSM cleanup and add session search filters (#43)
 
 
 ## v2.2.1 - 2026-12-04
@@ -37,6 +86,10 @@
 
 - Integrate semantic indexing for v2.2.1
 
+- Prepare v2.2.1
+
+- Promote v2.2.1
+
 
 ## v2.2.0 - 2026-12-04
 
@@ -48,6 +101,10 @@
 - Merge v2.1.2 back to feature/main
 
 - Integrate semantic indexing for v2.2.0
+
+- Prepare v2.2.0
+
+- Promote v2.2.0
 
 
 ### Features
@@ -74,6 +131,10 @@
 - Merge v2.1.1 back to feature/main
 
 - Prepare v2.1.2
+
+- Release v2.1.2
+
+- Promote v2.1.2
 
 
 ## v2.1.1 - 2026-11-12
