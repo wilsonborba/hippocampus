@@ -40,6 +40,7 @@ fn outs(values: Vec<Value>, table: Table) -> Json<Value> {
 pub fn router(state: AppState) -> Router {
     let private = Router::new()
         .route("/api/v1/search", post(search))
+        .route("/api/v1/embed", post(embed))
         .route("/api/v1/memories/delete", post(delete_memories))
         .route("/api/v1/graph", get(scope_graph))
         .route("/api/v1/graph/nodes/{id}", get(node_context))
@@ -209,6 +210,83 @@ async fn create(
 }
 async fn list(State(s): State<AppState>, ApiQuery(f): ApiQuery) -> Result<Json<Value>, Error> {
     Ok(outs(s.service.list(&f).await?, Table::Memory))
+}
+async fn embed(
+    State(s): State<AppState>,
+    ApiJson(body): ApiJson<EmbedRequest>,
+) -> Result<Json<Value>, Error> {
+    if body.texts.is_empty() || body.texts.len() > 128 {
+        return Err(Error::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_embed_batch",
+            "texts must contain between 1 and 128 non-empty items",
+        ));
+    }
+    let mode = body
+        .mode
+        .as_deref()
+        .map(str::trim)
+        .filter(|m| !m.is_empty())
+        .unwrap_or("query");
+    if mode != "query" && mode != "document" {
+        return Err(Error::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_embed_mode",
+            "mode must be 'query' or 'document'",
+        ));
+    }
+    let mut cleaned = Vec::with_capacity(body.texts.len());
+    for text in &body.texts {
+        let trimmed = text.trim();
+        if trimmed.is_empty() || trimmed.chars().count() > 4096 {
+            return Err(Error::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "invalid_embed_text",
+                "each text must be between 1 and 4096 characters",
+            ));
+        }
+        cleaned.push(trimmed.to_owned());
+    }
+    if s.embedding.name() == "none" {
+        return Err(Error::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "embedding_unavailable",
+            "Embedding provider is not configured",
+        ));
+    }
+    let mut embeddings = Vec::with_capacity(cleaned.len());
+    let mut dimensions = 0usize;
+    for text in cleaned {
+        let vector = if mode == "document" {
+            let mem = crate::domain::models::embedding::EmbeddingMemory {
+                id: String::new(),
+                title: None,
+                summary: None,
+                content: Some(text),
+                current_hash: None,
+            };
+            s.embedding.embed_document(&mem).await
+        } else {
+            s.embedding.embed_query(&text).await
+        };
+        let Some(vec) = vector.filter(|v| !v.is_empty()) else {
+            return Err(Error::new(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "embedding_unavailable",
+                "Embedding provider could not compute vectors",
+            ));
+        };
+        if dimensions == 0 {
+            dimensions = vec.len();
+        }
+        embeddings.push(vec);
+    }
+    Ok(data(json!({
+        "model": s.embedding.name(),
+        "model_version": s.embedding.model_version(),
+        "dimensions": dimensions,
+        "embeddings": embeddings,
+    })))
 }
 async fn read(
     State(s): State<AppState>,

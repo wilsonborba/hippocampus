@@ -1150,5 +1150,31 @@
         }
       }
     }
+  ],
+  "EmbedRequest": [
+    {
+      "name": "texts",
+      "required": true,
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "name": "mode",
+      "required": false,
+      "schema": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    }
   ]
 }
