@@ -183,3 +183,10 @@ pub struct ConsolidationFilters {
 fn consolidation_limit() -> i64 {
     50
 }
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct EmbedRequest {
+    pub texts: Vec<String>,
+    #[serde(default)]
+    pub mode: Option<String>,
+}
